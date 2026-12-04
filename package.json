@@ -2,22 +2,22 @@
   "name": "mineflayer-tutorial",
   "version": "1.0.0",
   "description": "",
-  "main": "index.js",
-  "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+  "keywords": [],
+  "homepage": "https://github.com/AlliefJundan/mineflayer-tutorial#readme",
+  "bugs": {
+    "url": "https://github.com/AlliefJundan/mineflayer-tutorial/issues"
   },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/AlliefJundan/mineflayer-tutorial.git"
   },
-  "keywords": [],
-  "author": "",
   "license": "ISC",
+  "author": "",
   "type": "commonjs",
-  "bugs": {
-    "url": "https://github.com/AlliefJundan/mineflayer-tutorial/issues"
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
   },
-  "homepage": "https://github.com/AlliefJundan/mineflayer-tutorial#readme",
   "dependencies": {
     "mineflayer": "^4.39.0"
   }
