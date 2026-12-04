@@ -1,0 +1,24 @@
+{
+  "name": "mineflayer-tutorial",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AlliefJundan/mineflayer-tutorial.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/AlliefJundan/mineflayer-tutorial/issues"
+  },
+  "homepage": "https://github.com/AlliefJundan/mineflayer-tutorial#readme",
+  "dependencies": {
+    "mineflayer": "^4.39.0"
+  }
+}
