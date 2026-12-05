@@ -1,3 +1,4 @@
+require("dotenv").config();
 
 const mineflayer = require("mineflayer");
 const readline = require("readline");
@@ -6,16 +7,15 @@ const readline = require("readline");
 // KONFIGURASI
 // ==========================================
 
-const HOST = "play.alwination.id";
-const PORT = 25565;
-const PASSWORD = "GANTI_PASSWORD_KAMU";
+const HOST = process.env.MC_HOST;
+const PORT = Number(process.env.MC_PORT);
+const PASSWORD = process.env.MC_PASSWORD;
 
-const usernames = [
-  "AlliefFirdaus",
-  "Llief",
-  "Stranders",
-  "Sulie"
-];
+const waitingResponses = {};
+
+const usernames = process.env.BOT_USERNAMES
+  .split(",")
+  .map((username) => username.trim());
 
 const bots = {};
 const botStatus = {};
@@ -46,7 +46,7 @@ function flushPausedMessages() {
 
   console.log("\n========== PESAN TERTAHAN ==========");
 
-  pausedMessages.forEach(message => {
+  pausedMessages.forEach((message) => {
     console.log(message);
   });
 
@@ -102,13 +102,12 @@ function displayMessage(message) {
 // ==========================================
 
 function sleep(ms) {
-  return new Promise(resolve => setTimeout(resolve, ms));
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 function getUsername(name) {
   return usernames.find(
-    username =>
-      username.toLowerCase() === name?.toLowerCase()
+    (username) => username.toLowerCase() === name?.toLowerCase(),
   );
 }
 
@@ -127,7 +126,7 @@ function createBot(username) {
     port: PORT,
     username: username,
     version: false,
-    auth: "offline"
+    auth: "offline",
   });
 
   bots[username] = bot;
@@ -135,7 +134,7 @@ function createBot(username) {
   botStatus[username] = {
     spawned: false,
     loggedIn: false,
-    loggingIn: false
+    loggingIn: false,
   };
 
   console.log(`[${username}] Menghubungkan ke server...`);
@@ -159,18 +158,16 @@ function createBot(username) {
 
     if (!text.trim()) return;
 
-    // Abaikan Action Bar
     if (position === "game_info") return;
 
-    // Filter tambahan HP dan XP
-    if (
-      /❤\s*\d+\s*\/\s*\d+/.test(text) &&
-      /✎\s*\d+\s*\/\s*\d+/.test(text)
-    ) {
+    if (/❤\s*\d+\s*\/\s*\d+/.test(text) && /✎\s*\d+\s*\/\s*\d+/.test(text)) {
       return;
     }
 
-    displayMessage(`[${username}] ${text}`);
+    // Hanya tampilkan respons setelah bot mengirim chat
+    if (waitingResponses[username]) {
+      displayMessage(`[${username}] ${text}`);
+    }
   });
 
   // Action Bar tidak ditampilkan
@@ -180,7 +177,7 @@ function createBot(username) {
   // MENU GUI
   // ==========================================
 
-  bot.on("windowOpen", window => {
+  bot.on("windowOpen", (window) => {
     const wasPaused = isOutputPaused();
 
     openWindows[username] = window;
@@ -196,9 +193,7 @@ function createBot(username) {
     window.slots.forEach((item, index) => {
       if (item) {
         console.log(
-          `Slot ${index + 1}: ${item.count}x ${
-            item.displayName || item.name
-          }`
+          `Slot ${index + 1}: ${item.count}x ${item.displayName || item.name}`,
         );
       }
     });
@@ -208,7 +203,7 @@ function createBot(username) {
     console.log("========================================");
   });
 
-  bot.on("windowClose", window => {
+  bot.on("windowClose", (window) => {
     const wasPaused = isOutputPaused();
 
     if (openWindows[username] === window) {
@@ -224,7 +219,7 @@ function createBot(username) {
   // KICK
   // ==========================================
 
-  bot.on("kicked", reason => {
+  bot.on("kicked", (reason) => {
     console.log(`[${username}] Kicked:`, reason);
   });
 
@@ -232,7 +227,7 @@ function createBot(username) {
   // ERROR
   // ==========================================
 
-  bot.on("error", err => {
+  bot.on("error", (err) => {
     console.log(`[${username}] Error: ${err.message}`);
   });
 
@@ -259,6 +254,26 @@ function createBot(username) {
   });
 
   return bot;
+}
+
+async function sendChat(username, message) {
+  const bot = bots[username];
+
+  if (!bot || !bot.player) {
+    console.log(`[${username}] Bot belum online.`);
+    return;
+  }
+
+  waitingResponses[username] = true;
+
+  bot.chat(message);
+
+  console.log(`[${username}] Mengirim: ${message}`);
+
+  // Tunggu 5 detik untuk respons server
+  await sleep(5000);
+
+  waitingResponses[username] = false;
 }
 
 // ==========================================
@@ -351,16 +366,12 @@ async function loginBot(username) {
 
     status.loggedIn = true;
 
-    console.log(
-      `[${username}] Selesai login dan masuk Island!`
-    );
+    console.log(`[${username}] Selesai login dan masuk Island!`);
 
     return true;
-
   } catch (err) {
     console.log(`[${username}] Login gagal: ${err.message}`);
     return false;
-
   } finally {
     status.loggingIn = false;
   }
@@ -401,7 +412,6 @@ async function loginAll() {
     }
 
     console.log("\n=== SEMUA AKUN SELESAI DIPROSES ===\n");
-
   } finally {
     loginAllRunning = false;
   }
@@ -422,7 +432,7 @@ async function fixGens(bot, username) {
     return;
   }
 
-  const windowPromise = new Promise(resolve => {
+  const windowPromise = new Promise((resolve) => {
     const timeout = setTimeout(() => {
       bot.removeListener("windowOpen", onWindow);
       resolve(null);
@@ -460,7 +470,6 @@ async function fixGens(bot, username) {
     await bot.clickWindow(slot, 0, 0);
 
     console.log(`[${username}] Memilih slot 14.`);
-
   } catch (err) {
     console.log(`[${username}] Gagal klik: ${err.message}`);
   }
@@ -487,11 +496,7 @@ async function clickMenu(username, slotNumber) {
 
   const slot = slotNumber - 1;
 
-  if (
-    !Number.isInteger(slot) ||
-    slot < 0 ||
-    slot >= window.slots.length
-  ) {
+  if (!Number.isInteger(slot) || slot < 0 || slot >= window.slots.length) {
     console.log(`[${username}] Nomor slot tidak valid.`);
     return;
   }
@@ -507,7 +512,7 @@ async function clickMenu(username, slotNumber) {
     console.log(
       `[${username}] Mengeklik slot ${slotNumber}: ${
         item.displayName || item.name
-      }`
+      }`,
     );
 
     await bot.clickWindow(slot, 0, 0);
@@ -519,7 +524,6 @@ async function clickMenu(username, slotNumber) {
     if (bot.currentWindow === window) {
       bot.closeWindow(window);
     }
-
   } catch (err) {
     console.log(`[${username}] Gagal klik: ${err.message}`);
   }
@@ -550,7 +554,7 @@ function exitBot(username) {
 
 const rl = readline.createInterface({
   input: process.stdin,
-  output: process.stdout
+  output: process.stdout,
 });
 
 console.log("\n========================================");
@@ -595,15 +599,14 @@ function startChatInput() {
 
   chatInputStage = {
     step: "username",
-    username: null
+    username: null,
   };
 
   console.log("\n========== CHAT MODE ==========");
   console.log("Masukkan nama bot:");
-
 }
 
-function handleChatInput(input) {
+async function handleChatInput(input) {
   if (!chatInputStage) return false;
 
   // Memasukkan nama bot
@@ -642,11 +645,7 @@ function handleChatInput(input) {
     const bot = bots[username];
 
     if (bot && bot.player) {
-      bot.chat(input);
-
-      console.log(`[${username}] Mengirim: ${input}`);
-    } else {
-      console.log(`[${username}] Bot sudah tidak online.`);
+      await sendChat(username, input);
     }
 
     chatInputStage = null;
@@ -667,8 +666,7 @@ function handleChatInput(input) {
 
 let commandQueue = Promise.resolve();
 
-rl.on("line", input => {
-
+rl.on("line", (input) => {
   // Jika sedang mengisi chat, prioritaskan input tersebut
   if (chatInputStage) {
     handleChatInput(input);
@@ -677,7 +675,6 @@ rl.on("line", input => {
 
   commandQueue = commandQueue
     .then(async () => {
-
       const trimmed = input.trim();
 
       if (!trimmed) return;
@@ -692,11 +689,8 @@ rl.on("line", input => {
       // ==========================================
 
       if (command === "/chat" || command === "chat") {
-
         // Mendukung /chat langsung dengan nama dan pesan
-        const match = trimmed.match(
-          /^\/?chat\s+(\S+)\s+"([\s\S]*)"\s*$/i
-        );
+        const match = trimmed.match(/^\/?chat\s+(\S+)\s+"([\s\S]*)"\s*$/i);
 
         if (match) {
           const username = getUsername(match[1]);
@@ -728,17 +722,13 @@ rl.on("line", input => {
       // LOGIN ALL
       // ==========================================
 
-      if (
-        command === "login" &&
-        target?.toLowerCase() === "all"
-      ) {
+      if (command === "login" && target?.toLowerCase() === "all") {
         await loginAll();
       }
 
       // ==========================================
       // LOGIN SATU BOT
       // ==========================================
-
       else if (command === "login") {
         const username = getUsername(target);
 
@@ -757,7 +747,6 @@ rl.on("line", input => {
       // ==========================================
       // IS CHAT
       // ==========================================
-
       else if (command === "is-chat") {
         const selectedBots = target
           ? [getUsername(target)].filter(Boolean)
@@ -771,15 +760,10 @@ rl.on("line", input => {
         for (const username of selectedBots) {
           const bot = bots[username];
 
-          if (
-            bot &&
-            bot.player &&
-            botStatus[username]?.loggedIn
-          ) {
+          if (bot && bot.player && botStatus[username]?.loggedIn) {
             bot.chat("/is chat");
 
             console.log(`[${username}] Mengirim /is chat`);
-
           } else {
             console.log(`[${username}] Belum siap.`);
           }
@@ -789,7 +773,6 @@ rl.on("line", input => {
       // ==========================================
       // FIX GENS
       // ==========================================
-
       else if (command === "fixgens") {
         const selectedBots = target
           ? [getUsername(target)].filter(Boolean)
@@ -808,7 +791,6 @@ rl.on("line", input => {
       // ==========================================
       // CLICK MENU
       // ==========================================
-
       else if (command === "click") {
         const username = getUsername(target);
         const slotNumber = Number(args[2]);
@@ -818,10 +800,7 @@ rl.on("line", input => {
           return;
         }
 
-        if (
-          !Number.isInteger(slotNumber) ||
-          slotNumber < 1
-        ) {
+        if (!Number.isInteger(slotNumber) || slotNumber < 1) {
           console.log("Gunakan: click AlliefFirdaus 14");
           return;
         }
@@ -832,7 +811,6 @@ rl.on("line", input => {
       // ==========================================
       // STATUS
       // ==========================================
-
       else if (command === "status") {
         for (const username of usernames) {
           const bot = bots[username];
@@ -859,9 +837,7 @@ rl.on("line", input => {
       // ==========================================
       // EXIT
       // ==========================================
-
       else if (command === "exit") {
-
         if (target && target.toLowerCase() !== "all") {
           const username = getUsername(target);
 
@@ -871,7 +847,6 @@ rl.on("line", input => {
           }
 
           exitBot(username);
-
         } else {
           console.log("Memutuskan semua bot...");
 
@@ -887,13 +862,11 @@ rl.on("line", input => {
       // ==========================================
       // COMMAND TIDAK DIKENAL
       // ==========================================
-
       else {
         console.log(`Perintah "${command}" tidak diketahui.`);
       }
-
     })
-    .catch(err => {
+    .catch((err) => {
       console.log("Command error:", err.message);
     });
 });
